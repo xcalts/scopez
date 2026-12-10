@@ -28,6 +28,8 @@ class IPV4(pydantic.BaseModel):
 class FQDN(pydantic.BaseModel):
     type: str = 'fqdn'
     fqdn: str = ''
+    is_alias: bool = False
+    cname_chain: list[str] = []
     dns_chain: list[str] = []
     hosts_found: bool = False
     destination_ips: list[IPV4] = []

@@ -40,7 +40,7 @@ echo
 # Commit changes
 # ------------------------------------------------------------------------------
 echo "📝 Staging and committing version bump..."
-git add pyproject.toml src/__version__.py
+git add -A
 git commit -m "feat: bump version to $NEW_VERSION"
 echo "   → Commit created."
 

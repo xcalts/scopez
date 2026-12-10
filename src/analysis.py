@@ -172,6 +172,9 @@ class Analyzer(pydantic.BaseModel):
 
             f.dns_chain.append(cname)
 
+        f.cname_chain = f.dns_chain[1:]
+        f.is_alias = len(f.cname_chain) > 0
+
         # For the last link in the DNS chain, check its A records.
         answer = self._resolve(f.dns_chain[-1], 'A')
         if answer is not None:
