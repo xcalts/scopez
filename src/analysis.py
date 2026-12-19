@@ -13,6 +13,7 @@ import subprocess
 import sys
 import concurrent.futures
 import random
+import secrets
 import urllib.parse
 import time
 
@@ -181,6 +182,18 @@ class Analyzer(pydantic.BaseModel):
             f.hosts_found = True
             for record in answer:
                 f.destination_ips.append(self._populate_ipv4(str(record.address)))
+
+        # Wildcard records answer for names without records of their own, at any depth (RFC 4592). A random name next
+        # to the FQDN resolves only if a wildcard covers its level; a random name under it resolves only if the FQDN
+        # itself has no records. Answers aren't compared, since wildcards behind load balancers vary per query.
+        if f.hosts_found and '.' in fqdn:
+            random_label = secrets.token_hex(8)
+            random_sibling = f'{random_label}.{fqdn.split(".", 1)[1]}'
+            random_child = f'{random_label}.{fqdn}'
+            verbose.debug(f'{fqdn}: Resolve {random_sibling} and {random_child} to detect a wildcard record.')
+            f.is_wildcard_domain = (
+                self._resolve(random_sibling, 'A') is not None and self._resolve(random_child, 'A') is not None
+            )
 
         verbose.debug(f'Finished {fqdn}.')
         return f

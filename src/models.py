@@ -32,6 +32,7 @@ class FQDN(pydantic.BaseModel):
     cname_chain: list[str] = []
     dns_chain: list[str] = []
     hosts_found: bool = False
+    is_wildcard_domain: bool = False
     destination_ips: list[IPV4] = []
 
 
