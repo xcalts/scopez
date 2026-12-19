@@ -1,9 +1,13 @@
 import rich.table
 import rich.json
-from rich.console import Console
+import rich.console
 
 import models
 import verbose
+
+
+# A file has no terminal width, so give tables enough room to never truncate their cells.
+FILE_WIDTH = 10000
 
 
 class Printer:
@@ -13,9 +17,10 @@ class Printer:
     def _output(content, output_file=None):
         """Helper method to output content to console or file."""
         if output_file:
-            with open(output_file, 'a') as f:
-                console = Console(file=f)
-                console.print(content)
+            with open(output_file, 'a', encoding='utf-8') as f:
+                console = rich.console.Console(file=f, width=FILE_WIDTH)
+                # Soft wrap keeps each JSON result on a single line (JSON Lines).
+                console.print(content, highlight=False, soft_wrap=True)
         else:
             verbose.normal(content)
 

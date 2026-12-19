@@ -83,6 +83,10 @@ EXAMPLES = [
         'scopez -list targets.txt -exclude-file out-of-scope.txt -table',
     ),
     (
+        'Save the results as JSON lines to a file.',
+        'scopez -list targets.txt -json -output results.jsonl',
+    ),
+    (
         'Draw the targets, their DNS chains and IPs as a network graph.',
         'scopez -list targets.txt -visual -output-file network.png',
     ),
@@ -182,6 +186,14 @@ EXAMPLES = [
     category='OUTPUT',
 )
 @click.option(
+    '-output',
+    help='Write the -table or -json results to a file instead of STDOUT.',
+    type=str,
+    default='',
+    cls=utils.CustomOption,
+    category='OUTPUT',
+)
+@click.option(
     '-visual',
     help='Visualize the results as a network graph image (requires -output-file).',
     is_flag=True,
@@ -215,6 +227,7 @@ def cli(
     exclude_file: str,
     table: bool,
     json: bool,
+    output: str,
     visual: bool,
     output_file: str,
     threads: int,
@@ -230,6 +243,14 @@ def cli(
         raise click.UsageError("'-visual' must be combined with '-output-file'.")
     if not visual and output_file != '':
         raise click.UsageError("'-output-file' can only be used with '-visual'.")
+    if visual and output != '':
+        raise click.UsageError("'-output' cannot be used with '-visual'. Use '-output-file' instead.")
+    if output != '' and not simulate:
+        # Fail before the (slow) analysis, and empty the file because the printer appends to it.
+        try:
+            open(output, 'w', encoding='utf-8').close()
+        except OSError as e:
+            raise click.UsageError(f"Cannot write to '{output}': {e.strerror}.")
 
     #
     # Global
@@ -327,27 +348,30 @@ def cli(
     # Output
     #
 
+    if output != '':
+        verbose.info(f"Write the results to '{output}'.")
+
     if json:
         if len(targeter.ipv4s) > 0:
-            printer.Printer.print_as_json(analyzer.analyzed_ipv4s)
+            printer.Printer.print_as_json(analyzer.analyzed_ipv4s, output_file=output)
         if len(targeter.cidrs_v4) > 0:
-            printer.Printer.print_as_json(analyzer.analyzed_cidrs)
+            printer.Printer.print_as_json(analyzer.analyzed_cidrs, output_file=output)
         if len(targeter.fqdns) > 0:
-            printer.Printer.print_as_json(analyzer.analyzed_fqdns)
+            printer.Printer.print_as_json(analyzer.analyzed_fqdns, output_file=output)
         if len(targeter.urls) > 0:
-            printer.Printer.print_as_json(analyzer.analyzed_urls)
+            printer.Printer.print_as_json(analyzer.analyzed_urls, output_file=output)
 
     elif table:
         if len(targeter.ipv4s) > 0:
-            printer.Printer.print_ipv4s_as_table(analyzer.analyzed_ipv4s)
+            printer.Printer.print_ipv4s_as_table(analyzer.analyzed_ipv4s, output_file=output)
         if len(targeter.cidrs_v4) > 0:
-            printer.Printer.print_cidrs_as_table(analyzer.analyzed_cidrs)
+            printer.Printer.print_cidrs_as_table(analyzer.analyzed_cidrs, output_file=output)
         if len(targeter.fqdns) > 0:
-            printer.Printer.print_fqdns_as_table(analyzer.analyzed_fqdns)
+            printer.Printer.print_fqdns_as_table(analyzer.analyzed_fqdns, output_file=output)
         if len(targeter.urls) > 0:
-            printer.Printer.print_urls_as_table(analyzer.analyzed_urls)
+            printer.Printer.print_urls_as_table(analyzer.analyzed_urls, output_file=output)
         if len(targeter.invalids) > 0:
-            printer.Printer.print_invalids_as_table(targeter.invalids)
+            printer.Printer.print_invalids_as_table(targeter.invalids, output_file=output)
 
     elif visual:
         verbose.info(f"Create the visualization image at '{output_file}'.")
